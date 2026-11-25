@@ -715,17 +715,17 @@ files = [
 
 [[package]]
 name = "hiveio-api"
-version = "1.28.10"
+version = "1.28.11.dev20261223053354"
 description = "Hive JSON-RPC API client package with lazy-loaded submodules for all Hive APIs"
 optional = false
 python-versions = ">=3.12,<4"
 groups = ["main"]
 files = [
-    {file = "hiveio_api-1.28.10-py3-none-any.whl", hash = "sha256:82d6e0d67fb5d280bcc10802e660f3e30e6b565a2896cf74b9d378c3e13a9a4e"},
+    {file = "hiveio_api-1.28.11.dev20261223053354-py3-none-any.whl", hash = "sha256:e2a12b9e3ac0e781bda16ff8757f0c7bf139ba53386c9a072687ab7bdb55bba1"},
 ]
 
 [package.dependencies]
-hiveio-api-client-runtime = ">=1.7.2.dev0,<2"
+hiveio-api-client-runtime = "1.7.1.dev20261223053053+unstable"
 msgspec = ">=0.20.0,<0.21.0"
 
 [package.source]
@@ -756,13 +756,13 @@ reference = "gitlab-hive"
 
 [[package]]
 name = "hiveio-api-client-runtime"
-version = "1.7.2"
+version = "1.7.1.dev20261223053053+unstable"
 description = "Runtime of generated Hive API clients - base classes of APIs and an HTTP transport"
 optional = false
 python-versions = ">=3.12,<4"
 groups = ["main"]
 files = [
-    {file = "hiveio_api_client_runtime-1.7.2-py3-none-any.whl", hash = "sha256:f80a1aa085240803f890c45981fa4653b8304e60a7b5887e83a41fdaa542580a"},
+    {file = "hiveio_api_client_runtime-1.7.1.dev20261223053053+unstable-py3-none-any.whl", hash = "sha256:3326246663de073608cc9b014deef9a8ea66b1ca5de0cfafb25e71b0d12952ab"},
 ]
 
 [package.dependencies]
@@ -2480,4 +2480,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<4"
-content-hash = "06f658b71e48b2089d6d6433a2d27f6faa7a042eab5f1a8f8bd5779da6a200e9"
+content-hash = "f36b8017a8c8d18a0d46ca82cf3fe0c3424b648818051fc80636ef1a0c525ac6"
