@@ -57,6 +57,7 @@ default:
   image: ${PYTHON_IMAGE}
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 # Submodule initialization using common-ci-configuration script
 # Usage: before_script: - !reference [.submodule_init, script]
@@ -82,6 +83,7 @@ verify_poetry_lock_stability:
     PYPROJECT_DIR: "${PYTHON_DIR}"
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 
 #>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>| NATIVE BUILD/TEST |>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
@@ -316,6 +318,7 @@ beekeepy_generated_api_check:
       junit: $PATH_TO_REPORT
   tags:
   - data-cache-storage
+  - $RUNNER_TRUST
 
 run_beekeepy_tests:
   stage: beekeepy
@@ -420,6 +423,7 @@ beekeeper_wasm_pack:
     expire_in: 1 week
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 generate_beekeeper_docs:
   stage: build
@@ -443,6 +447,7 @@ generate_beekeeper_docs:
     expire_in: 1 week
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 push_to_wiki:
   extends: .npm_push_doc_template
@@ -464,6 +469,7 @@ push_to_wiki:
   - !reference [.npm_based_job_base, before_script]
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 run_examples_beekeeper_wasm:
   extends: .npm_process_built_package_tarball
@@ -490,6 +496,7 @@ run_examples_beekeeper_wasm:
     artifacts: true
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 run_compatibility_beekeeper_wasm:
   extends: .npm_process_built_package_tarball
@@ -516,6 +523,7 @@ run_compatibility_beekeeper_wasm:
     artifacts: true
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 deploy_beekeeper_wasm_dev_package:
   extends: .npm_deploy_package_template
@@ -538,6 +546,7 @@ deploy_beekeeper_wasm_dev_package:
     optional: true
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 deploy_beekeeper_wasm_production_public_npm:
   extends: .registry_npmjs_org_deploy_package_template
@@ -560,5 +569,6 @@ deploy_beekeeper_wasm_production_public_npm:
     optional: true
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 #<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<| WASM PACK/DOCS/DEPLOY |<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
