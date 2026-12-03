@@ -52,6 +52,7 @@ include:
   file:
   - '/templates/python_projects.gitlab-ci.yml'
   - '/templates/npm_projects.gitlab-ci.yml'
+  - '/templates/github_pages.gitlab-ci.yml'
 
 default:
   image: ${PYTHON_IMAGE}
@@ -425,51 +426,41 @@ beekeeper_wasm_pack:
   - public-runner-docker
   - $RUNNER_TRUST
 
-generate_beekeeper_docs:
-  stage: build
-  extends: .npm_based_job_base
+# TypeDoc HTML for the GitLab Pages release docs; runs on protected refs, release tags included.
+# SOURCE_DIR makes the template's before_script run from the package, where it finds the
+# npm-common-config submodule that pins the GitHub Pages scripts it fetches.
+generate_html_docs:
+  extends: .generate_html_docs_template
   variables:
-    SOURCE_DIR: "${CI_PROJECT_DIR}/programs/beekeeper/beekeeper_wasm"
-    DIST_DIR: "${CI_PROJECT_DIR}/programs/beekeeper/beekeeper_wasm/dist"
     GIT_STRATEGY: clone
+    SOURCE_DIR: "${CI_PROJECT_DIR}/programs/beekeeper/beekeeper_wasm"
+    # README_PATH, TSCONFIG_PATH and ENTRY_POINT are relative to PNPM_DIR
+    PNPM_DIR: "${SOURCE_DIR}"
+    README_PATH: "README.md"
+    TSCONFIG_PATH: "tsconfig.json"
+    ENTRY_POINT: "src/index.ts"
+    PACKAGE_NAME: "@hiveio/beekeeper"
+    REPO_URL: "${CI_PROJECT_URL}"
   before_script:
   - !reference [.submodule_init, script]
-  - !reference [.npm_based_job_base, before_script]
-  script:
-  - $CI_PROJECT_DIR/scripts/generate_api_docs.sh "${CI_PROJECT_URL}" "${CI_COMMIT_SHA}"
+  - !reference [.generate_html_docs_template, before_script]
   needs:
   - job: beekeeper_wasm_build
     artifacts: true
-  artifacts:
-    paths:
-    - "${DIST_DIR}/docs"
-    when: always
-    expire_in: 1 week
-  tags:
-  - public-runner-docker
-  - $RUNNER_TRUST
-
-push_to_wiki:
-  extends: .npm_push_doc_template
-  stage: publish
-  needs:
-  - job: generate_beekeeper_docs
-    artifacts: true
   - job: beekeeper_wasm_pack
     artifacts: true
-  variables:
-    GIT_STRATEGY: clone
-    SOURCE_DIR: "${CI_PROJECT_DIR}/programs/beekeeper/beekeeper_wasm"
-    WIKI_PUSH_TOKEN: "$BEEKEEPER_DOC_WIKI_PUSH_TOKEN"
-    DIST_DIR: "${CI_PROJECT_DIR}/programs/beekeeper/beekeeper_wasm/dist"
-    PROJECT_URL: "https://gitlab.syncad.com/hive/beekeeper-doc"
-    PACKAGE_TGZ_PATH: "${BUILT_PACKAGE_PATH}"
-  before_script:
-  - !reference [.submodule_init, script]
-  - !reference [.npm_based_job_base, before_script]
-  tags:
-  - public-runner-docker
-  - $RUNNER_TRUST
+
+# Publishes the release's docs at ${CI_PAGES_URL}/<tag>/. Keep the job name: each release restores
+# the earlier releases from this job's artifact in the previous tag. Protected (release) tags only:
+# generate_html_docs does not run for unprotected test tags, which would leave its need unresolved.
+release_docs:
+  extends: .npm_release_docs_pages_template
+  stage: publish
+  needs:
+  - job: generate_html_docs
+    artifacts: true
+  rules:
+  - if: $CI_COMMIT_TAG && $CI_COMMIT_REF_PROTECTED == "true"
 
 run_examples_beekeeper_wasm:
   extends: .npm_process_built_package_tarball
@@ -542,8 +533,6 @@ deploy_beekeeper_wasm_dev_package:
   - job: run_compatibility_beekeeper_wasm
   - job: beekeeper_wasm_pack
     artifacts: true
-  - job: push_to_wiki
-    optional: true
   tags:
   - public-runner-docker
   - $RUNNER_TRUST
@@ -565,8 +554,6 @@ deploy_beekeeper_wasm_production_public_npm:
   - job: run_compatibility_beekeeper_wasm
   - job: beekeeper_wasm_pack
     artifacts: true
-  - job: push_to_wiki
-    optional: true
   tags:
   - public-runner-docker
   - $RUNNER_TRUST
