@@ -45,11 +45,9 @@ msgspec = "^0.20.0"  # configurations of executables (msgspec models of hiveio_a
 # Runtime of generated API clients (hive/wax-spec-generator): API base classes, owners (`AsyncSendable`), callbacks,
 # JSON-RPC, URLs and the public lazy-import helpers (`hiveio_api_client.lazy_import`).
 hiveio-api-client = {version = ">=1.7.1.post20261105045512,<2", source = "gitlab-hive"}
-# The range admits only releases of develop since hive/hive#970 and hive/hive#978 - earlier .post releases of
-# 1.28.8rc3 do not re-export the runtime of hiveio-api-client (their API base classes are other objects).
-# It spans both the 1.28.8rc3 and the 1.28.10 lines of develop, so a beekeepy release installs beside a wax/test-tools
-# still on 1.28.8rc3 and beside one moved to 1.28.10 (whose models decode a 1.28.10 node's network_node_api).
-hiveio-api = {version = ">=1.28.8rc3.post20261105084949,<1.28.10.post99999999999999", source = "gitlab-hive", allow-prereleases = true}  # field types, models of app_status_api, validate_schema
+# The range admits the hiveio-api 1.28.10 release (the one on PyPI) and the .post releases of develop after it, the
+# version wax and test-tools of the 1.28.10 release pin; .dev builds of merge request branches stay out.
+hiveio-api = {version = ">=1.28.10,<1.28.10.post99999999999999", source = "gitlab-hive", allow-prereleases = true}  # field types, models of app_status_api, validate_schema
 
 [tool.poetry.group.static-analysis.dependencies]
 mypy = "*"
@@ -160,14 +158,15 @@ testpaths = ["tests/beekeepy_test"]
 
 [tool.poetry-dynamic-versioning]
 enable = true
-pattern = '''beekeeper-v(?P<base>\d+\.\d+\.\d+)(-?(?P<stage>[a-zA-Z]+)\.?(?P<revision>\d+)?)?$'''
+pattern = '''^(beekeeper-v)?(?P<base>\d+\.\d+\.\d+)(-?(?P<stage>[a-zA-Z]+)\.?(?P<revision>\d+)?)?$'''
 # PEP 440 compliant versioning
 # https://peps.python.org/pep-0440/
 #
-# Pattern matches only `beekeeper-v` prefixed tags (e.g. beekeeper-v1.0.0),
-# ignoring native C++ tags like `1.28.6-alpha`.
+# Pattern matches the release tags of the repository (e.g. 1.28.10, 1.28.10-rc0) and the older
+# `beekeeper-v` prefixed ones (e.g. beekeeper-v1.28.6), so beekeepy is versioned like beekeeper and
+# hived: the pipeline of tag 1.28.10-rc0 builds beekeepy 1.28.10rc0.
 #
-# Version examples (assuming last tag is beekeeper-v1.28.5):
+# Version examples (assuming last tag is 1.28.5):
 #   Tag (distance=0, clean):       1.28.5
 #   Tag (distance=0, dirty):       1.28.5+dirty
 #   master (distance>0):           1.28.5.post20260130132734
@@ -176,7 +175,7 @@ pattern = '''beekeeper-v(?P<base>\d+\.\d+\.\d+)(-?(?P<stage>[a-zA-Z]+)\.?(?P<rev
 #   feature branch (dirty):        1.28.5.dev20260130132734+dirty
 #   feature branch (distance=0):   1.28.5  (same as tag)
 #
-# Pre-release tag (e.g. beekeeper-v1.28.5rc1):
+# Pre-release tag (e.g. 1.28.5-rc1):
 #   Tag (distance=0):              1.28.5rc1
 #   master (distance>0):           1.28.5rc1.post20260130132734
 #   feature branch (distance>0):   1.28.5rc1.dev20260130132734
