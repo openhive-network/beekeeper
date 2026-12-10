@@ -44,9 +44,10 @@ msgspec = "^0.20.0"  # configurations of executables (msgspec models of hiveio_a
 
 # Runtime of generated API clients (hive/wax-spec-generator): API base classes, owners (`AsyncSendable`), callbacks,
 # JSON-RPC, URLs and the public lazy-import helpers (`hiveio_api_client.lazy_import`).
-hiveio-api-client-runtime = {version = ">=1.7.2.dev0,<2", source = "gitlab-hive", allow-prereleases = true}
-# The build of hive's release branch requiring hiveio-api-client-runtime - pinned until hive tags it, then the release.
-hiveio-api = {version = "1.28.10.dev20261210115745", source = "gitlab-hive", allow-prereleases = true}  # field types, models of app_status_api, validate_schema
+hiveio-api-client-runtime = {version = ">=1.7.2,<2", source = "gitlab-hive"}
+# The hiveio-api of hive's tag 1.28.10-rc0, the first to require hiveio-api-client-runtime. Exact: the earlier 1.28.10
+# release requires hiveio-api-client (the same import package under another name) and ranks above 1.28.10rc0.
+hiveio-api = {version = "1.28.10rc0", source = "gitlab-hive", allow-prereleases = true}  # field types, models of app_status_api, validate_schema
 
 [tool.poetry.group.static-analysis.dependencies]
 mypy = "*"
