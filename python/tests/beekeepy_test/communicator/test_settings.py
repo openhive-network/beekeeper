@@ -124,7 +124,7 @@ def test_copy_of_settings_is_equal_and_independent() -> None:
 
 
 def test_settings_and_remote_handles_do_not_load_configurations_of_executables() -> None:
-    # ARRANGE - in a new interpreter; msgspec itself is loaded by the API base classes of hiveio-api-client
+    # ARRANGE - in a new interpreter; msgspec itself is loaded by the API base classes of hiveio-api-client-runtime
     script = """
 import sys
 import beekeepy

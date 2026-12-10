@@ -37,7 +37,7 @@ The package is published to [PyPI](https://pypi.org/project/hiveio-beekeepy/) as
 pip install --extra-index-url https://gitlab.syncad.com/api/v4/groups/136/-/packages/pypi/simple hiveio-beekeepy
 ```
 
-The extra index is required: the dependencies `hiveio-api-client` and `hiveio-api` (in the versions beekeepy requires) are published only in the Hive GitLab package registry, so a plain `pip install hiveio-beekeepy` cannot resolve them. The same registry also hosts development builds of `hiveio-beekeepy`.
+The extra index is required: the dependencies `hiveio-api-client-runtime` and `hiveio-api` (in the versions beekeepy requires) are published only in the Hive GitLab package registry, so a plain `pip install hiveio-beekeepy` cannot resolve them. The same registry also hosts development builds of `hiveio-beekeepy`.
 
 ## Features
 

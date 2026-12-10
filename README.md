@@ -18,7 +18,7 @@ Python (3.12+, Linux - the package embeds the native daemon):
 pip install --extra-index-url https://gitlab.syncad.com/api/v4/groups/136/-/packages/pypi/simple hiveio-beekeepy
 ```
 
-The extra index is required: `hiveio-api-client` and `hiveio-api`, dependencies of `hiveio-beekeepy`, are published only in the Hive GitLab package registry (in the versions it requires), which also hosts development builds of `hiveio-beekeepy`.
+The extra index is required: `hiveio-api-client-runtime` and `hiveio-api`, dependencies of `hiveio-beekeepy`, are published only in the Hive GitLab package registry (in the versions it requires), which also hosts development builds of `hiveio-beekeepy`.
 
 TypeScript / JavaScript (Node.js 20+ or browsers):
 

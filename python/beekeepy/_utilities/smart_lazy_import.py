@@ -1,4 +1,4 @@
-"""Lazy imports - moved to `hiveio_api_client.lazy_import` (hiveio-api-client), its interface is re-exported here."""
+"""Lazy imports - moved to `hiveio_api_client.lazy_import` (hiveio-api-client-runtime), re-exported here."""
 
 from __future__ import annotations
 
