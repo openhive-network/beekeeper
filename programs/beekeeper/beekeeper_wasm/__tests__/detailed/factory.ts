@@ -675,6 +675,13 @@ test.describe('Beekeeper factory tests for Node.js', () => {
         await expect(session.createWallet('../../other/.beekeeper/created', 'pass')).rejects.toThrow('Invalid wallet name');
         await expect(session.createWallet('..\\..\\other\\.beekeeper\\created', 'pass')).rejects.toThrow('Invalid wallet name');
         await expect(session.createWallet('sub/inner', 'pass')).rejects.toThrow('Invalid wallet name');
+        // Nothing can be stored under such a name, so hasWallet answers false (and looks nowhere else).
+        expect(session.hasWallet('../../other/.beekeeper/victim')).toBe(false);
+
+        // Any entry at a wallet's file name counts as an existing wallet.
+        fs.mkdirSync(path.join(walletDir, 'taken.wallet'));
+        expect(session.hasWallet('taken')).toBe(true);
+        await expect(session.createWallet('taken', 'pass')).rejects.toThrow('Wallet already exists: taken');
 
         // Names without a separator work as before, odd ones included.
         const names = ['my wallet', '..', '.hidden'];
@@ -684,7 +691,7 @@ test.describe('Beekeeper factory tests for Node.js', () => {
 
         expect(fs.readdirSync(otherDir)).toEqual(['victim.wallet']);
         expect(fs.readFileSync(path.join(otherDir, 'victim.wallet')).equals(victimFile)).toBe(true);
-        expect(fs.readdirSync(walletDir).sort()).toEqual(['...wallet', '.hidden.wallet', 'my wallet.wallet', 'sub']);
+        expect(fs.readdirSync(walletDir).sort()).toEqual(['...wallet', '.hidden.wallet', 'my wallet.wallet', 'sub', 'taken.wallet']);
         expect(fs.readdirSync(path.join(walletDir, 'sub'))).toEqual([]);
 
         const reopened = await provider.default({ storageRoot: path.join(base, 'root') });

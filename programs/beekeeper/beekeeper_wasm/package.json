@@ -78,7 +78,7 @@
   "size-limit": [
     {
       "brotli": false,
-      "limit": "302.0 kB",
+      "limit": "304.0 kB",
       "path": "./dist/bundle"
     }
   ],

@@ -77,6 +77,7 @@ public:
   // ── wallet operations ──────────────────────────────────────
 
   /// Create a new wallet, associated with token and unlocked in that session.
+  /// Throws if has_wallet() knows the name, also for a temporary wallet.
   std::string create_wallet(const std::string& token,
                             const std::string& wallet_name,
                             const std::string& password,

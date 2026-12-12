@@ -264,7 +264,9 @@ std::string beekeeper::create_wallet(const std::string& token,
 {
   refresh_timeout(get_session(token));
 
-  if (wallets_.count(wallet_name))
+  // A stored wallet that is not loaded counts too: saving the new one would
+  // replace its file, and a temporary one would stand in for it under its name.
+  if (has_wallet(wallet_name))
     throw std::runtime_error("Wallet already exists: " + wallet_name);
 
   std::string pw = password.empty() ? gen_password() : password;

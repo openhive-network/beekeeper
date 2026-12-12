@@ -28,6 +28,67 @@ std::vector<char> from_js_bytes(const emscripten::val& data)
   return buf;
 }
 
+// The storage callbacks get a wallet name through TextDecoder, which turns invalid
+// UTF-8 (e.g. what a lone UTF-16 surrogate becomes on the way in) into U+FFFD and
+// drops a leading U+FEFF. Such a name would reach the storage as another wallet's.
+bool is_storable_name(const std::string& name)
+{
+  const auto* s = reinterpret_cast<const unsigned char*>(name.data());
+  const size_t n = name.size();
+
+  if (n >= 3 && s[0] == 0xEF && s[1] == 0xBB && s[2] == 0xBF)
+    return false;
+
+  // Well-formed UTF-8 (Unicode table 3-7): no overlong forms, surrogates or values above U+10FFFF
+  for (size_t i = 0; i < n;)
+  {
+    const unsigned char c = s[i];
+    if (c < 0x80)
+    {
+      ++i;
+      continue;
+    }
+
+    size_t len = 0;
+    unsigned char lo = 0x80, hi = 0xBF;  // range of the second byte
+    if (c >= 0xC2 && c <= 0xDF)
+      len = 2;
+    else if (c >= 0xE0 && c <= 0xEF)
+    {
+      len = 3;
+      if (c == 0xE0)
+        lo = 0xA0;
+      else if (c == 0xED)
+        hi = 0x9F;
+    }
+    else if (c >= 0xF0 && c <= 0xF4)
+    {
+      len = 4;
+      if (c == 0xF0)
+        lo = 0x90;
+      else if (c == 0xF4)
+        hi = 0x8F;
+    }
+    else
+      return false;
+
+    if (n - i < len || s[i + 1] < lo || s[i + 1] > hi)
+      return false;
+    for (size_t k = 2; k < len; ++k)
+      if (s[i + k] < 0x80 || s[i + k] > 0xBF)
+        return false;
+    i += len;
+  }
+
+  return true;
+}
+
+void check_wallet_name(const std::string& name)
+{
+  if (!is_storable_name(name))
+    throw std::runtime_error("Invalid wallet name: it is not valid UTF-8 or starts with U+FEFF");
+}
+
 } // anonymous namespace
 
 js_callback_storage::js_callback_storage(emscripten::val storage)
@@ -36,6 +97,7 @@ js_callback_storage::js_callback_storage(emscripten::val storage)
   , list_dir_fn_(storage["list_dir_fn"])
   , try_save_fn_(storage["try_save_fn"])
   , try_load_fn_(storage["try_load_fn"])
+  , exists_fn_(storage["exists_fn"])
 {
 }
 
@@ -70,6 +132,18 @@ std::optional<std::vector<char>> js_callback_storage::try_load(const std::string
 
 bool js_callback_storage::scan_dir(const std::string& wallet_name)
 {
+  if (!exists_fn_.isUndefined())
+  {
+    emscripten::val exists = exists_fn_(std::string(wallet_name));
+    if (exists.isTrue())
+      return true;
+    if (exists.isFalse())
+      return false;
+    // Not read as a boolean: undefined or 0 would let create replace a stored wallet
+    throw std::runtime_error(exists.isString() ? exists.as<std::string>()
+                                               : "The storage's exists_fn returned neither a boolean nor an error message");
+  }
+
   emscripten::val result = list_dir_fn_();
 
   unsigned len = result["length"].as<unsigned>();
@@ -113,12 +187,14 @@ void beekeeper_api::close_session(const std::string& token)
 std::string beekeeper_api::create(const std::string& token, const std::string& wallet_name, const std::string& password, bool is_temporary)
 {
   bk_.validate_token(token);
+  check_wallet_name(wallet_name);
   return bk_.create_wallet(token, wallet_name, password, is_temporary);
 }
 
 void beekeeper_api::open(const std::string& token, const std::string& wallet_name)
 {
   bk_.validate_token(token);
+  check_wallet_name(wallet_name);
   bk_.open_wallet(token, wallet_name);
 }
 
@@ -224,7 +300,7 @@ bool beekeeper_api::has_matching_private_key(const std::string& token, const std
 bool beekeeper_api::has_wallet(const std::string& token, const std::string& wallet_name)
 {
   bk_.validate_token(token);
-  return bk_.has_wallet(wallet_name);
+  return is_storable_name(wallet_name) && bk_.has_wallet(wallet_name);
 }
 
 beekeeper_minimal::session_info beekeeper_api::get_info(const std::string& token)

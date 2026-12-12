@@ -1,6 +1,6 @@
 /// <reference types="node" />
 
-import { closeSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeSync } from 'node:fs';
+import { closeSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 import { type IStorageCallbacks, type TStorageCreator, LEGACY_WALLET_DIR, LEGACY_WALLET_EXT } from './detailed/fs.js';
 
@@ -48,6 +48,27 @@ const nodeStorageCreator: TStorageCreator = async (storageRoot: string): Promise
         return new Uint8Array(buf);
       } catch {
         throw new Error("Wallet not found: " + name);
+      }
+    },
+
+    // The file system answers, not the listing: on a case-insensitive one 'W0' finds w0.wallet,
+    // which saving 'W0' would replace, and an error is not taken for a missing wallet.
+    exists_fn: (name: string): boolean => {
+      let file: string;
+      try {
+        file = walletFile(name);
+      } catch {
+        return false; // save_fn refuses the name, so nothing can be stored under it
+      }
+      try {
+        lstatSync(file);
+        return true;
+      } catch (error) {
+        // Missing, or a name no file can have (a NUL character, too long); other errors fail the caller
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code === 'ENOENT' || code === 'ENAMETOOLONG' || code === 'ERR_INVALID_ARG_VALUE')
+          return false;
+        throw error;
       }
     },
 

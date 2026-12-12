@@ -25,7 +25,9 @@ struct wallet_storage
   /// Retrieve a previously-persisted wallet blob. Throws if not found.
   virtual std::vector<char> load(const std::string& path) = 0;
 
-  /// Check whether a wallet with the given name exists in storage.
+  /// Check whether a wallet with the given name exists in storage, i.e. whether
+  /// save() under that name would replace something. Creating a wallet relies on
+  /// it: throw when it cannot be told, rather than answer false.
   virtual bool scan_dir(const std::string& wallet_name) = 0;
 
   /// Like save(), but reports failure instead of throwing. Used where a failed

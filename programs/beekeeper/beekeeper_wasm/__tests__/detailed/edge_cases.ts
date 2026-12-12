@@ -641,6 +641,94 @@ test.describe('Edge cases: high-level factory API', () => {
     })).rejects.toThrow(/already exists/);
   });
 
+  test('Should not replace a stored wallet that is not loaded when creating a wallet with its name', async ({ beekeeperTest }) => {
+    const retVal = await beekeeperTest(async ({ provider }) => {
+      const bk1 = await provider.default();
+      const { wallet } = await bk1.createSession("salt1").createWallet('w0', 'pass1');
+      await wallet.importKey('5JkFnXrLM2ap9t3AmAxBJvQHF7xSKtnTrCTginQCkhzU5S7ecPT');
+      await bk1.delete();
+
+      // A new instance has w0 only in storage
+      const bk2 = await provider.default();
+      const session = bk2.createSession("salt2");
+
+      const refused = async (isTemporary: boolean) => {
+        try {
+          await session.createWallet('w0', 'pass2', isTemporary);
+          return false;
+        } catch (error) {
+          return /Wallet already exists: w0/.test((error as Error).message);
+        }
+      };
+      const refusedPersistent = await refused(false);
+      const refusedTemporary = await refused(true);
+
+      const keys = (await session.openWallet('w0').unlock('pass1')).getPublicKeys();
+
+      await bk2.delete();
+
+      return { refusedPersistent, refusedTemporary, keys };
+    });
+
+    expect(retVal).toStrictEqual({
+      refusedPersistent: true,
+      refusedTemporary: true,
+      keys: ['STM5RqVBAVNp5ufMCetQtvLGLJo7unX9nyCBMMrTXRWQ9i1Zzzizh']
+    });
+  });
+
+  test('Should refuse wallet names that would reach the storage as another name', async ({ beekeeperTest }) => {
+    const retVal = await beekeeperTest(async ({ beekeeper }) => {
+      const session = beekeeper.createSession("my.salt");
+
+      // The storage would get '\uFEFFw0' as 'w0' and '\uD800x' as '\uFFFD\uFFFD\uFFFDx'
+      const w0 = await session.createWallet('w0', 'pass0');
+      await w0.wallet.importKey('5JkFnXrLM2ap9t3AmAxBJvQHF7xSKtnTrCTginQCkhzU5S7ecPT');
+      w0.wallet.close();
+      const replaced = await session.createWallet('\uFFFD\uFFFD\uFFFDx', 'pass1');
+      await replaced.wallet.importKey('5JkFnXrLM2ap9t3AmAxBJvQHF7xSKtnTrCTginQCkhzU5S7ecPT');
+      replaced.wallet.close();
+
+      const refused = async (call: () => unknown) => {
+        try {
+          await call();
+          return false;
+        } catch (error) {
+          return /Invalid wallet name: it contains a lone UTF-16 surrogate or starts with U\+FEFF/.test((error as Error).message);
+        }
+      };
+
+      return {
+        createBom: await refused(() => session.createWallet('\uFEFFw0', 'pass2')),
+        createHigh: await refused(() => session.createWallet('\uD800x', 'pass2')),
+        createLow: await refused(() => session.createWallet('a\uDC00b', 'pass2')),
+        openBom: await refused(() => session.openWallet('\uFEFFw0')),
+        openHigh: await refused(() => session.openWallet('\uD800x')),
+        hasBom: session.hasWallet('\uFEFFw0'),
+        hasHigh: session.hasWallet('\uD800x'),
+        // A surrogate pair is a well-formed character, and U+FEFF inside a name is kept: the storage gets them as given
+        created: [(await session.createWallet('\u{1F600}', 'pass3')).wallet.name, (await session.createWallet('w\uFEFF1', 'pass4')).wallet.name],
+        stored: session.listCreatedWallets().map(wallet => wallet.name).sort(),
+        keys0: (await session.openWallet('w0').unlock('pass0')).getPublicKeys(),
+        keys1: (await session.openWallet('\uFFFD\uFFFD\uFFFDx').unlock('pass1')).getPublicKeys()
+      };
+    });
+
+    expect(retVal).toStrictEqual({
+      createBom: true,
+      createHigh: true,
+      createLow: true,
+      openBom: true,
+      openHigh: true,
+      hasBom: false,
+      hasHigh: false,
+      created: ['\u{1F600}', 'w\uFEFF1'],
+      stored: ['w0', 'w\uFEFF1', '\u{1F600}', '\uFFFD\uFFFD\uFFFDx'],
+      keys0: ['STM5RqVBAVNp5ufMCetQtvLGLJo7unX9nyCBMMrTXRWQ9i1Zzzizh'],
+      keys1: ['STM5RqVBAVNp5ufMCetQtvLGLJo7unX9nyCBMMrTXRWQ9i1Zzzizh']
+    });
+  });
+
   // --- multiple sessions cannot interfere ---
 
   test('Should isolate wallets between sessions (different session cannot close another session wallet)', async ({ beekeeperTest }) => {

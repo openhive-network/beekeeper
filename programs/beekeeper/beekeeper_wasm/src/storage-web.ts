@@ -75,6 +75,10 @@ const webStorageCreator: TStorageCreator = async (dbName: string): Promise<IStor
       return data;
     },
 
+    // Answers from this instance's cache: a wallet another tab or instance stored after
+    // the preload above is not seen.
+    exists_fn: (name: string): boolean => cache.has(toKey(name)),
+
     list_dir_fn: (): string[] => {
       const names: string[] = [];
       for (const key of cache.keys())

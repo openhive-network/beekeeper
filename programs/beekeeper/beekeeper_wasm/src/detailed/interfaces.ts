@@ -240,13 +240,15 @@ export interface IBeekeeperSession {
   getInfo(): IBeekeeperInfo;
 
   /**
-   * Checks if wallet with given name exists
+   * Checks if wallet with given name exists, i.e. is opened in this instance or stored.
+   * In the browser, a wallet that another tab or instance stored after this instance started is not seen.
    *
    * @param {string} name name of the wallet
    *
-   * @returns {boolean} `true` if a wallet exists otherwise `false`
+   * @returns {boolean} `true` if a wallet exists otherwise `false` (also for a name that cannot be stored, see {@link createWallet})
    *
-   * @throws {BeekeeperError} on any beekeeper API-related error (error parsing response, invalid input etc.)
+   * @throws {BeekeeperError} on any beekeeper API-related error (error parsing response, invalid input etc.), also when the
+   *                          storage cannot tell whether the wallet is stored (e.g. the Node.js storage gets EACCES)
    */
   hasWallet(name: string): boolean;
 
@@ -271,8 +273,10 @@ export interface IBeekeeperSession {
    * Creates a new Beekeeper wallet object owned by this session.
    * When used in {@link IBeekeeperOptions inMemory} mode, the wallet will be implicitly created as temporary.
    * The wallet will be created as persistent otherwise.
+   * Fails if a wallet with this name exists (see {@link hasWallet}), also when creating a temporary wallet.
+   * In the browser, a wallet that another tab or instance stored after this instance started is not seen and is replaced.
    *
-   * @param {string} name name of wallet (the Node.js storage refuses a name with `/` or `\`)
+   * @param {string} name name of wallet (refused: a lone UTF-16 surrogate or a leading U+FEFF, and in the Node.js storage `/` or `\`)
    * @param {?string} password password used for creation of a wallet. Should be strong enough to protect your keys.
    *                           If not provided, safe password is automatically generated and returned.
    *
@@ -283,9 +287,11 @@ export interface IBeekeeperSession {
   createWallet(name: string, password?: string): Promise<IWalletCreated>;
 
   /**
-   * Creates a new Beekeeper wallet object owned by this session
+   * Creates a new Beekeeper wallet object owned by this session.
+   * Fails if a wallet with this name exists (see {@link hasWallet}), also when creating a temporary wallet.
+   * In the browser, a wallet that another tab or instance stored after this instance started is not seen and is replaced.
    *
-   * @param {string} name name of wallet (the Node.js storage refuses a name with `/` or `\`)
+   * @param {string} name name of wallet (refused: a lone UTF-16 surrogate or a leading U+FEFF, and in the Node.js storage `/` or `\`)
    * @param {string | undefined} password password used for creation of a wallet. Should be strong enough to protect your keys. Provide undefined to auto-generate a safe password.
    * @param {?boolean} isTemporary If `true` the wallet exists only in memory otherwise is saved into persistent storage. (defaults to `true` when {@link IBeekeeperOptions inMemory} is enabled, and `false` otherwise)
    *
@@ -298,7 +304,7 @@ export interface IBeekeeperSession {
   /**
    * Opens Beekeeper wallet object owned by this session
    *
-   * @param {string} name name of wallet (the Node.js storage refuses a name with `/` or `\`)
+   * @param {string} name name of wallet (refused: a lone UTF-16 surrogate or a leading U+FEFF, and in the Node.js storage `/` or `\`)
    *
    * @returns {IBeekeeperWallet} the opened Beekeeper wallet object (may be unlocked if it has been previously unlocked)
    *

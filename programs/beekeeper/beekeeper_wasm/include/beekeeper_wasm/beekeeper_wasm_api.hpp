@@ -17,10 +17,12 @@ namespace beekeeper_wasm {
 /// Optional try_save_fn / try_load_fn must never throw (the TS layer adds them):
 /// they report failure as false / null, because a JS exception cannot be caught
 /// in C++ and would fail an unlock that converts a legacy wallet.
+/// Optional exists_fn (also added by the TS layer) answers scan_dir() for the
+/// name exactly as save_fn would get it: true / false, or an error message.
 class js_callback_storage final : public beekeeper_minimal::wallet_storage
 {
 public:
-  /// @param storage  JS object: { save_fn, load_fn, list_dir_fn[, try_save_fn, try_load_fn] }
+  /// @param storage  JS object: { save_fn, load_fn, list_dir_fn[, try_save_fn, try_load_fn, exists_fn] }
   explicit js_callback_storage(emscripten::val storage);
 
   void save(const std::string& name, const std::vector<char>& buffer) override;
@@ -35,6 +37,7 @@ private:
   emscripten::val list_dir_fn_;
   emscripten::val try_save_fn_;
   emscripten::val try_load_fn_;
+  emscripten::val exists_fn_;
 };
 
 /// Thin embind-friendly API that wraps core_minimal::beekeeper.

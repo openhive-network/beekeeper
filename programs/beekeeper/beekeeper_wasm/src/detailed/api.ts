@@ -10,7 +10,8 @@ import { safeAsyncWasmCall, safeWasmCall } from './util/wasm_error.js';
 /**
  * Adds the callbacks js_callback_storage uses where a failed storage operation
  * must not fail the call (converting a legacy wallet on unlock). They report
- * failure instead of throwing: C++ cannot catch a JS exception.
+ * failure instead of throwing: C++ cannot catch a JS exception. exists_fn, which
+ * create checks first, reports a failure as its message, for C++ to throw.
  */
 const withNeverThrowingCallbacks = (storage: IStorageCallbacks) => ({
   save_fn: (name: string, data: Uint8Array): void => storage.save_fn(name, data),
@@ -29,6 +30,13 @@ const withNeverThrowingCallbacks = (storage: IStorageCallbacks) => ({
       return storage.load_fn(name);
     } catch {
       return null;
+    }
+  },
+  exists_fn: (name: string): boolean | string => {
+    try {
+      return storage.exists_fn?.(name) ?? storage.list_dir_fn().includes(name);
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
     }
   }
 });

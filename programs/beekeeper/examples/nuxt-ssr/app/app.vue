@@ -5,7 +5,9 @@ const version = ref("loading...");
 
 if (import.meta.client) {
   import("@hiveio/beekeeper").then(async ({ default: createBeekeeper }) => {
-    const bk = await createBeekeeper();
+    // In memory: nothing here needs to persist, and a stored "w0" (e.g. from an earlier page load)
+    // would make createWallet("w0") fail as an existing wallet
+    const bk = await createBeekeeper({ inMemory: true });
 
     // Also test client-side key import
     const session = bk.createSession("ses");

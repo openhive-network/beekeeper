@@ -5,6 +5,7 @@ export interface IStorageFns {
   save_fn: (name: string, data: Uint8Array) => void;
   load_fn: (name: string) => Uint8Array;
   list_dir_fn: () => string[];
+  exists_fn?: (name: string) => boolean | string;
 }
 
 export interface IBeekeeperInstanceHelperConstructorSimplified {

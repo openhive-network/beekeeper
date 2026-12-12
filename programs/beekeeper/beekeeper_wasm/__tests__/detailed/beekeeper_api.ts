@@ -798,6 +798,79 @@ test.describe('WASM beekeeper_api tests for Node.js', () => {
     }, WALLET_OPTIONS_NODE, walletNames)).rejects.toThrowError('Wallet already exists: w9');
   });
 
+  test('Should throw as wallet with the same name is stored, even though it is not loaded', async ({ beekeeperWasmTest }) => {
+    await expect(beekeeperWasmTest(async ({ provider, BeekeeperInstanceHelper }, WALLET_OPTIONS_NODE, walletNames) => {
+      const storage = BeekeeperInstanceHelper.createInMemoryStorage();
+
+      const api1 = new BeekeeperInstanceHelper(provider, WALLET_OPTIONS_NODE, storage);
+      await api1.create(api1.implicitSessionToken, walletNames[9]);
+      api1.deleteInstance();
+
+      const api2 = new BeekeeperInstanceHelper(provider, WALLET_OPTIONS_NODE, storage);
+      await api2.create(api2.implicitSessionToken, walletNames[9]);
+    }, WALLET_OPTIONS_NODE, walletNames)).rejects.toThrowError('Wallet already exists: w9');
+  });
+
+  test('Should throw when the storage has a wallet where the new one would be saved', async ({ beekeeperWasmTest }) => {
+    await expect(beekeeperWasmTest(async ({ provider, BeekeeperInstanceHelper }, WALLET_OPTIONS_NODE) => {
+      const storage = BeekeeperInstanceHelper.createInMemoryStorage();
+      // Like a case-insensitive file system, where saving 'W0' replaces the stored 'w0'
+      const caseInsensitive = {
+        ...storage,
+        exists_fn: (name: string) => Array.from(storage.store.keys()).some(stored => stored.toLowerCase() === name.toLowerCase())
+      };
+
+      const api = new BeekeeperInstanceHelper(provider, WALLET_OPTIONS_NODE, caseInsensitive);
+      await api.create(api.implicitSessionToken, 'w0');
+      await api.create(api.implicitSessionToken, 'W0');
+    }, WALLET_OPTIONS_NODE)).rejects.toThrowError('Wallet already exists: W0');
+  });
+
+  test('Should throw when the storage cannot tell whether a wallet exists', async ({ beekeeperWasmTest }) => {
+    await expect(beekeeperWasmTest(async ({ provider, BeekeeperInstanceHelper }, WALLET_OPTIONS_NODE) => {
+      const failing = { ...BeekeeperInstanceHelper.createInMemoryStorage(), exists_fn: () => 'EIO: i/o error' };
+
+      const api = new BeekeeperInstanceHelper(provider, WALLET_OPTIONS_NODE, failing);
+      await api.create(api.implicitSessionToken, 'w0');
+    }, WALLET_OPTIONS_NODE)).rejects.toThrowError('EIO: i/o error');
+  });
+
+  test('Should refuse to create a wallet whose name would reach the storage as another one', async ({ beekeeperWasmTest }) => {
+    await expect(beekeeperWasmTest(async ({ provider, BeekeeperInstanceHelper }, WALLET_OPTIONS_NODE) => {
+      const api = new BeekeeperInstanceHelper(provider, WALLET_OPTIONS_NODE);
+
+      // The storage callbacks would get 'w0'
+      await api.create(api.implicitSessionToken, '\uFEFFw0');
+    }, WALLET_OPTIONS_NODE)).rejects.toThrowError('Invalid wallet name: it is not valid UTF-8 or starts with U+FEFF');
+  });
+
+  test('Should refuse to open a wallet whose name would reach the storage as another one', async ({ beekeeperWasmTest }) => {
+    await expect(beekeeperWasmTest(async ({ provider, BeekeeperInstanceHelper }, WALLET_OPTIONS_NODE) => {
+      const api = new BeekeeperInstanceHelper(provider, WALLET_OPTIONS_NODE);
+
+      // The module gets this lone surrogate as bytes that are not UTF-8
+      api.open(api.implicitSessionToken, '\uD800x');
+    }, WALLET_OPTIONS_NODE)).rejects.toThrowError('Invalid wallet name: it is not valid UTF-8 or starts with U+FEFF');
+  });
+
+  test('Should not report a wallet for a name that would reach the storage as another one', async ({ beekeeperWasmTest }) => {
+    const retVal = await beekeeperWasmTest(async ({ provider, BeekeeperInstanceHelper }, WALLET_OPTIONS_NODE) => {
+      const storage = BeekeeperInstanceHelper.createInMemoryStorage();
+      // exists_fn gets each name after the conversion, as save_fn would: only the name check keeps these false
+      const api = new BeekeeperInstanceHelper(provider, WALLET_OPTIONS_NODE, { ...storage, exists_fn: (name: string) => storage.store.has(name) });
+      await api.create(api.implicitSessionToken, 'w0');
+      await api.create(api.implicitSessionToken, '\uFFFD\uFFFD\uFFFDx');
+
+      return {
+        bom: api.hasWallet(api.implicitSessionToken, '\uFEFFw0'),
+        surrogate: api.hasWallet(api.implicitSessionToken, '\uD800x'),
+        plain: api.hasWallet(api.implicitSessionToken, 'w0')
+      };
+    }, WALLET_OPTIONS_NODE);
+
+    expect(retVal).toStrictEqual({ bom: false, surrogate: false, plain: true });
+  });
+
   test('Should not throw when the wallet does not exist', async ({ beekeeperWasmTest }) => {
     await (beekeeperWasmTest(({ provider, BeekeeperInstanceHelper }, WALLET_OPTIONS_NODE) => {
       const api = new BeekeeperInstanceHelper(provider, WALLET_OPTIONS_NODE);

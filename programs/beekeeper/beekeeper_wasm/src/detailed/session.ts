@@ -3,6 +3,15 @@ import { BeekeeperApi } from "./api.js";
 import { IBeekeeperInfo, IBeekeeperInstance, IBeekeeperSession, IBeekeeperWallet, IWalletCreated } from "./interfaces.js";
 import { BeekeeperLockedWallet, BeekeeperUnlockedWallet } from "./wallet.js";
 
+// Wallet names reach the storage converted to UTF-8 and back. A lone UTF-16 surrogate has no UTF-8 form and
+// a leading U+FEFF is dropped on the way back, so such a name would reach the storage as another wallet's.
+const isStorableName = (name: string): boolean => !/\p{Cs}/u.test(name) && !name.startsWith('\uFEFF');
+
+const checkWalletName = (name: string, during: string): void => {
+  if (!isStorableName(name))
+    throw new BeekeeperError(`Error during ${during}: Invalid wallet name: it contains a lone UTF-16 surrogate or starts with U+FEFF`);
+};
+
 export class BeekeeperSession implements IBeekeeperSession {
   public constructor(
     private readonly api: BeekeeperApi,
@@ -19,6 +28,9 @@ export class BeekeeperSession implements IBeekeeperSession {
   }
 
   public hasWallet(name: string): boolean {
+    if (!isStorableName(name))
+      return false;
+
     return this.api.runSync(
       () => this.api.api.has_wallet(this.token, name),
       `wallet '${name}' existence check`
@@ -36,6 +48,8 @@ export class BeekeeperSession implements IBeekeeperSession {
   }
 
   public async createWallet(name: string, password?: string, isTemporary?: boolean): Promise<IWalletCreated> {
+    checkWalletName(name, `wallet '${name}' creation`);
+
     if (isTemporary === undefined)
       isTemporary = this.api.isInMemory;
 
@@ -63,6 +77,8 @@ export class BeekeeperSession implements IBeekeeperSession {
   }
 
   public openWallet(name: string): IBeekeeperWallet {
+    checkWalletName(name, `wallet '${name}' opening`);
+
     if(this.wallets.has(name))
       return this.wallets.get(name) as IBeekeeperWallet;
 

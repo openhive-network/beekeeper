@@ -1,7 +1,11 @@
+import { rmSync } from 'node:fs';
 import { ConsoleMessage, Page, test as base, expect } from '@playwright/test';
 
 import './globals';
 import type { IBeekeeperGlobals, IBeekeeperWasmGlobals, TEnvType } from './globals';
+
+// Where the Node.js bundle keeps wallets when no storageRoot is given (DEFAULT_STORAGE_ROOT in rollup.config.js)
+const NODE_DEFAULT_STORAGE_ROOT = './storage_root-node';
 
 type TBeekeeperTestCallable<R, Args extends any[]> = (gloabls: IBeekeeperGlobals, ...args: Args) => (R | Promise<R>);
 type TBeekeeperWasmTestCallable<R, Args extends any[]> = (gloabls: IBeekeeperWasmGlobals, ...args: Args) => (R | Promise<R>);
@@ -112,6 +116,9 @@ const envTestFor = <GlobalType extends IBeekeeperGlobals | IBeekeeperWasmGlobals
 
 export const test = base.extend<IBeekeeperTest>({
   beekeeperTest: async({ page }, use) => {
+    // Every test starts without stored wallets, as a wallet name can be created only once. The web run gets
+    // a new browser context (and so an empty IndexedDB) per test; the Node.js run gets an empty directory.
+    rmSync(NODE_DEFAULT_STORAGE_ROOT, { recursive: true, force: true });
     use(envTestFor(page, createBeekeeperTestFor));
   },
   beekeeperWasmTest: async({ page }, use) => {
