@@ -47,8 +47,10 @@ variables:
   STATIC_ANALYSIS_WITH_LATEST_DEPENDENCIES: "false"
 
 include:
+# develop (f144356) with the npmjs release job staging the packed tarball itself, not a re-pack
+# (kmochocki/npm-stage-tarball) - back to develop once that is merged there.
 - project: 'hive/common-ci-configuration'
-  ref: develop
+  ref: c9c59e82ab7825bb19044a3c5c52454221ffd383
   file:
   - '/templates/python_projects.gitlab-ci.yml'
   - '/templates/npm_projects.gitlab-ci.yml'
