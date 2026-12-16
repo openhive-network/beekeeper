@@ -45,9 +45,10 @@ msgspec = "^0.20.0"  # configurations of executables (msgspec models of hiveio_a
 # Runtime of generated API clients (hive/wax-spec-generator): API base classes, owners (`AsyncSendable`), callbacks,
 # JSON-RPC, URLs and the public lazy-import helpers (`hiveio_api_client.lazy_import`).
 hiveio-api-client-runtime = {version = ">=1.7.2,<2", source = "gitlab-hive"}
-# The hiveio-api of hive's tag 1.28.10-rc0, the first to require hiveio-api-client-runtime. Exact: the earlier 1.28.10
-# release requires hiveio-api-client (the same import package under another name) and ranks above 1.28.10rc0.
-hiveio-api = {version = "1.28.10rc0", source = "gitlab-hive", allow-prereleases = true}  # field types, models of app_status_api, validate_schema
+# The hiveio-api 1.28.10 release: hive's tag 1.28.10 plus the packaging fixes of hive kmochocki/release-1-28-10
+# (4f890571f), which require hiveio-api-client-runtime and work on Python 3.12.0 - 3.12.3. Exact: a range would also
+# admit the 1.28.10.post<timestamp> builds of hive develop, which rank above the release.
+hiveio-api = {version = "1.28.10", source = "gitlab-hive"}  # field types, models of app_status_api, validate_schema
 
 [tool.poetry.group.static-analysis.dependencies]
 mypy = "*"
@@ -164,7 +165,7 @@ pattern = '''^(beekeeper-v)?(?P<base>\d+\.\d+\.\d+)(-?(?P<stage>[a-zA-Z]+)\.?(?P
 #
 # Pattern matches the release tags of the repository (e.g. 1.28.10, 1.28.10-rc0) and the older
 # `beekeeper-v` prefixed ones (e.g. beekeeper-v1.28.6), so beekeepy is versioned like beekeeper and
-# hived: the pipeline of tag 1.28.10-rc0 builds beekeepy 1.28.10rc0.
+# hived: the pipeline of tag 1.28.10 builds beekeepy 1.28.10.
 #
 # Version examples (assuming last tag is 1.28.5):
 #   Tag (distance=0, clean):       1.28.5

@@ -715,13 +715,13 @@ files = [
 
 [[package]]
 name = "hiveio-api"
-version = "1.28.10rc0"
+version = "1.28.10"
 description = "Hive JSON-RPC API client package with lazy-loaded submodules for all Hive APIs"
 optional = false
 python-versions = ">=3.12,<4"
 groups = ["main"]
 files = [
-    {file = "hiveio_api-1.28.10rc0-py3-none-any.whl", hash = "sha256:79e9d55031ef6dddf0b6c66bbb4baba0cf5e63bc985beaacd66935309c822197"},
+    {file = "hiveio_api-1.28.10-py3-none-any.whl", hash = "sha256:82d6e0d67fb5d280bcc10802e660f3e30e6b565a2896cf74b9d378c3e13a9a4e"},
 ]
 
 [package.dependencies]
@@ -2480,4 +2480,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<4"
-content-hash = "856fe3bb6eb28dfa70c95509403a7ebe4417b012209fa47e3f942d640ac4cff8"
+content-hash = "06f658b71e48b2089d6d6433a2d27f6faa7a042eab5f1a8f8bd5779da6a200e9"
